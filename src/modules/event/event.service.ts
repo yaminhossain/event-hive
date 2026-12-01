@@ -20,7 +20,7 @@ const createEventIntoDB = async (
   if (!title) {
     throw new AppError("validation failure", 400, [
       {
-        field: title,
+        field: "title",
         message: "title required",
       },
     ]);
@@ -29,7 +29,7 @@ const createEventIntoDB = async (
   if (!description) {
     throw new AppError("validation failure", 400, [
       {
-        field: description,
+        field: "description",
         message: "description required",
       },
     ]);
@@ -38,7 +38,7 @@ const createEventIntoDB = async (
   if (!category) {
     throw new AppError("validation failure", 400, [
       {
-        field: category,
+        field: "category",
         message: "category required",
       },
     ]);
@@ -71,11 +71,11 @@ const createEventIntoDB = async (
     ]);
   }
 
-  if (!price) {
+  if (typeof price !== "number" || Number(price) < 0) {
     throw new AppError("validation failure", 400, [
       {
         field: "price",
-        message: "price required",
+        message: "price must be 0 or greater",
       },
     ]);
   }
