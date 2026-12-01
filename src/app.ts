@@ -1,7 +1,9 @@
 import express, { Application, Request, Response } from "express";
 import globalErrorHandler from "./middlewares/error.middleware";
-import AppError from "./utils/AppError";
+
 import { authRouter } from "./modules/auth/auth.route";
+import { eventRouter } from "./modules/event/event.route";
+
 
 const app: Application = express();
 app.use(express.json());
@@ -13,6 +15,7 @@ app.get("/", (req: Request, res: Response) => {
 
 // all routes
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/events", eventRouter);
 
 // Global Error Handler
 app.use(globalErrorHandler);
