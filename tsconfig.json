@@ -8,10 +8,6 @@
     "lib": ["esnext"],
     "types": ["node"],
 
-    // Stricter Typechecking Options
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-
     // Recommended Options
     "strict": true,
     "noImplicitAny":true,

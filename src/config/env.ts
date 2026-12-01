@@ -11,10 +11,10 @@ const keyConfirmation = (key: string): string => {
 };
 
 const config = {
-  port: process.env.PORT,
+  port: process.env.PORT || 5000,
   databaseURL: keyConfirmation("DATABASE_URL"),
   jwtSecret: keyConfirmation("JWT_SECRET"),
-  jwtExpiresIn: keyConfirmation("JWT_EXPIRES_IN")
+  jwtExpiresIn: keyConfirmation("JWT_EXPIRES_IN"),
 };
 
 export default config;
