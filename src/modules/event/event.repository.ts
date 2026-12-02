@@ -80,6 +80,19 @@ const updateEventAvailableSeats = async (payload: {
   return result.rows[0];
 };
 
+const addSeatsBack = async (eventId: string, tickets: number) => {
+  const result = await pool.query(
+    `
+      UPDATE events
+      SET available_seats = available_seats + $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING *
+    `,
+    [tickets, eventId],
+  );
+
+  return result.rows[0];
+};
 
 export const eventRepositories = {
   createEvent,
@@ -87,4 +100,5 @@ export const eventRepositories = {
   getAllEventsByQueryParams,
   findEventById,
   updateEventAvailableSeats,
+  addSeatsBack,
 };

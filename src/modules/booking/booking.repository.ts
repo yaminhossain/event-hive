@@ -1,4 +1,6 @@
 import pool from "../../config/db";
+import { Status } from "../../types/status";
+import AppError from "../../utils/AppError";
 import { Booking } from "./booking.interface";
 
 const createBooking = async (
@@ -45,4 +47,32 @@ const findBookingsByUserId = async (userId: string) => {
   return result.rows;
 };
 
-export const bookingRepository = { createBooking, findBookingsByUserId };
+const findBookingById = async (id: string) => {
+  const result = await pool.query(
+    `
+      SELECT * FROM bookings 
+      WHERE id = $1`,
+    [id],
+  );
+  return result.rows[0];
+};
+
+const cancelBooking = async (bookingId: string) => {
+  const result = await pool.query(
+    `
+      UPDATE bookings
+      SET status = $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING *
+    `,
+    [Status.CANCELLED ,bookingId],
+  );
+  return result.rows[0];
+};
+
+export const bookingRepository = {
+  createBooking,
+  findBookingsByUserId,
+  findBookingById,
+  cancelBooking
+};
