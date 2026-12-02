@@ -22,11 +22,35 @@ const createEvent = async (
       payload.total_seats,
       payload.price,
       payload.available_seats,
-      payload.organizer_id
+      payload.organizer_id,
     ],
   );
 
   return result.rows[0];
 };
 
-export const eventRepositories = { createEvent };
+const getAllEvents = async () => {
+  const result = await pool.query(`
+      SELECT * FROM events
+      ORDER BY created_at DESC
+    `);
+
+  return result.rows;
+};
+
+const getAllEventsByQueryParams = async (search: string) => {
+  const result = await pool.query(
+    `
+      SELECT * FROM events
+      WHERE title ILIKE $1 OR description ILIKE $1
+    `,
+    [`%${search}%`],
+  );
+
+  return result.rows;
+};
+export const eventRepositories = {
+  createEvent,
+  getAllEvents,
+  getAllEventsByQueryParams,
+};

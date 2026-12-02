@@ -97,6 +97,16 @@ const createEventIntoDB = async (
   return result;
 };
 
+const getAllEventsFromDB = async (search?: string) => {
+  let result;
+  if (search) {
+    result = await eventRepositories.getAllEventsByQueryParams(search);
+  } else {
+    result = await eventRepositories.getAllEvents();
+  }
+  return result;
+};
 export const eventServices = {
   createEventIntoDB,
+  getAllEventsFromDB,
 };
