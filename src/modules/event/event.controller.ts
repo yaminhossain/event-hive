@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { eventServices } from "./event.service";
+import AppError from "../../utils/AppError";
 
 const createEvent = async (req: Request, res: Response) => {
   const { title, description, category, date, location, total_seats, price } =
@@ -46,9 +47,19 @@ const getSingleEvent = async (req: Request, res: Response) => {
 
 const updateEvent = async (req: Request, res: Response) => {
   const { title, description, category, date, location, total_seats, price } =
-    req.body;
+    req.body ?? {};
 
   const result = await eventServices.updateEventIntoDB({
+    updateData: {
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      price,
+    },
+
     decoded: req.user,
     eventId: req.params.id,
   });
@@ -58,9 +69,20 @@ const updateEvent = async (req: Request, res: Response) => {
     data: result,
   });
 };
+
+const deleteEvent = async (req: Request, res: Response) => {
+  await eventServices.deleteEventFromDB(req.params.id, req.user.id);
+
+  res.status(200).send({
+    success: true,
+    message: "Event deleted successfully",
+    data: null,
+  });
+};
 export const eventControllers = {
   createEvent,
   getAllEvents,
   getSingleEvent,
   updateEvent,
+  deleteEvent,
 };

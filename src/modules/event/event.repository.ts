@@ -1,5 +1,5 @@
 import pool from "../../config/db";
-import { Event } from "./event.interface";
+import { Event, UpdateOperationPayloadType } from "./event.interface";
 
 const createEvent = async (
   payload: Omit<
@@ -94,6 +94,51 @@ const addSeatsBack = async (eventId: string, tickets: number) => {
   return result.rows[0];
 };
 
+const updateEvent = async (
+  payload: UpdateOperationPayloadType & {
+    available_seats: string | number | undefined;
+  },
+) => {
+  const result = await pool.query(
+    `
+      UPDATE events
+      SET updated_at = NOW(),
+      title = COALESCE($2, title),
+      description = COALESCE($3, description),
+      category = COALESCE($4, category),
+      date = COALESCE($5, date),
+      location = COALESCE($6, location),
+      total_seats = COALESCE($7, total_seats),
+      price = COALESCE($8, price),
+      available_seats = COALESCE($9, available_seats)
+      WHERE id = $1
+      RETURNING *
+    `,
+    [
+      payload.eventId,
+      payload.updateData.title,
+      payload.updateData.description,
+      payload.updateData.category,
+      payload.updateData.date,
+      payload.updateData.location,
+      payload.updateData.total_seats,
+      payload.updateData.price,
+      payload.available_seats,
+    ],
+  );
+
+  return result.rows[0];
+};
+
+const deleteEvent = async (id: string) => {
+  await pool.query(
+    `
+    DELETE FROM events 
+    WHERE id = $1`,
+    [id],
+  );
+};
+
 export const eventRepositories = {
   createEvent,
   getAllEvents,
@@ -101,4 +146,6 @@ export const eventRepositories = {
   findEventById,
   updateEventAvailableSeats,
   addSeatsBack,
+  updateEvent,
+  deleteEvent,
 };

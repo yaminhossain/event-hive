@@ -65,14 +65,39 @@ const cancelBooking = async (bookingId: string) => {
       WHERE id = $2
       RETURNING *
     `,
-    [Status.CANCELLED ,bookingId],
+    [Status.CANCELLED, bookingId],
   );
   return result.rows[0];
+};
+
+const getSoldTicketsByEventId = async (eventId: string): Promise<number> => {
+  const result = await pool.query(
+    `
+      SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+      FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'
+    `,
+    [eventId],
+  );
+
+  return Number(result.rows[0].sold);
+};
+
+const checkConfirmBookingStatus = async (eventId: string): Promise<boolean> => {
+  const result = await pool.query(
+    `
+      SELECT 1 FROM bookings 
+      WHERE event_id = $1 AND status = 'confirmed' LIMIT 1`,
+    [eventId],
+  );
+  return result.rows.length > 0;
 };
 
 export const bookingRepository = {
   createBooking,
   findBookingsByUserId,
   findBookingById,
-  cancelBooking
+  cancelBooking,
+  getSoldTicketsByEventId,
+  checkConfirmBookingStatus,
 };

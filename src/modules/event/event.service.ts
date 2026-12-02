@@ -1,6 +1,7 @@
-import AppError from "../../utils/AppError";
+import AppError, { ErrorFields } from "../../utils/AppError";
 import { isValidUUID } from "../../utils/isValidUUID";
-import { Event } from "./event.interface";
+import { bookingRepository } from "../booking/booking.repository";
+import { Event, UpdateOperationPayloadType } from "./event.interface";
 import { eventRepositories } from "./event.repository";
 
 const createEventIntoDB = async (
@@ -135,13 +136,91 @@ const getSingleEventFromBD = async (id: string | string[] | undefined) => {
   };
 };
 
-const updateEventIntoDB = async (payload) => {
-  const event = await eventRepositories.findEventById(payload.eventId);
-  if (event.organizer_id !== payload.decoded.id) {
-    throw new AppError("access denied", 403);
+const updateEventIntoDB = async (payload: UpdateOperationPayloadType) => {
+  if (!isValidUUID(payload.eventId)) {
+    throw new AppError("Invalid event id", 400, [
+      { field: "id", message: "id must be a valid UUID" },
+    ]);
   }
 
-  return payload;
+  const event = await eventRepositories.findEventById(payload.eventId);
+
+  if (!event) {
+    throw new AppError("Event not found", 404);
+  }
+
+  if (event.organizer_id !== payload.decoded.id) {
+    throw new AppError("Access denied", 403);
+  }
+
+  const body = payload.updateData as Record<string, unknown>;
+
+  if (Object.values(body).every((value) => value === undefined)) {
+    throw new AppError("Validation Error", 400, [
+      {
+        field:
+          "title, description, category, date, location, total_seats, price",
+        message: "At least one field is required",
+      },
+    ]);
+  }
+
+  if (body.price !== undefined) {
+    if (typeof body.price !== "number" || body.price < 0) {
+      throw new AppError("Validation error", 400, [
+        {
+          field: "price",
+          message: "Must be a number, 0 or greater",
+        },
+      ]);
+    }
+  }
+
+  let new_available_seats;
+  if (payload.updateData.total_seats !== undefined) {
+    const sold = await bookingRepository.getSoldTicketsByEventId(
+      payload.eventId,
+    );
+    console.log(sold);
+    new_available_seats = Number(payload.updateData.total_seats) - sold;
+    if (new_available_seats < 0) {
+      throw new AppError(
+        "total_seats cannot be lower than the tickets already sold",
+        400,
+      );
+    }
+  }
+  const updatedPayload = { ...payload, available_seats: new_available_seats };
+  const result = await eventRepositories.updateEvent(updatedPayload);
+
+  return result;
+};
+
+const deleteEventFromDB = async (eventId: unknown, userId: string) => {
+  if (!isValidUUID(eventId)) {
+    throw new AppError("Invalid event id", 400, [
+      { field: "id", message: "id must be a valid UUID" },
+    ]);
+  }
+
+  const event = await eventRepositories.findEventById(eventId);
+  if (!event) {
+    throw new AppError("Event not found", 404);
+  }
+
+  if (event.organizer_id !== userId) {
+    throw new AppError("Access denied", 403);
+  }
+
+  const isConfirmed = await bookingRepository.checkConfirmBookingStatus(eventId);
+  if (isConfirmed) {
+    throw new AppError(
+      "Cannot delete confirmed bookings",
+      400,
+    );
+  }
+
+  await eventRepositories.deleteEvent(eventId);
 };
 
 export const eventServices = {
@@ -149,4 +228,5 @@ export const eventServices = {
   getAllEventsFromDB,
   getSingleEventFromBD,
   updateEventIntoDB,
+  deleteEventFromDB,
 };
