@@ -1,4 +1,5 @@
 import AppError from "../../utils/AppError";
+import { isValidUUID } from "../../utils/isValidUUID";
 import { Event } from "./event.interface";
 import { eventRepositories } from "./event.repository";
 
@@ -106,7 +107,46 @@ const getAllEventsFromDB = async (search?: string) => {
   }
   return result;
 };
+
+const getSingleEventFromBD = async (id: string | string[] | undefined) => {
+  if (!isValidUUID(id)) {
+    throw new AppError("Invalid id", 400, [
+      { field: "id", message: "id must be a valid UUID" },
+    ]);
+  }
+
+  const result = await eventRepositories.findEventById(id);
+  if (!result) {
+    throw new AppError("Event not found", 404);
+  }
+
+  const { organizer_name, organizer_email, created_at, updated_at, ...event } =
+    result;
+
+  return {
+    ...event,
+    organizer: {
+      id: event.organizer_id,
+      name: organizer_name,
+      email: organizer_email,
+    },
+    created_at,
+    updated_at,
+  };
+};
+
+const updateEventIntoDB = async (payload) => {
+  const event = await eventRepositories.findEventById(payload.eventId);
+  if (event.organizer_id !== payload.decoded.id) {
+    throw new AppError("access denied", 403);
+  }
+
+  return payload;
+};
+
 export const eventServices = {
   createEventIntoDB,
   getAllEventsFromDB,
+  getSingleEventFromBD,
+  updateEventIntoDB,
 };

@@ -34,7 +34,33 @@ const getAllEvents = async (req: Request, res: Response) => {
   });
 };
 
+const getSingleEvent = async (req: Request, res: Response) => {
+  const result = await eventServices.getSingleEventFromBD(req.params.id);
+
+  res.status(200).send({
+    success: true,
+    message: "Event retrieved successfully",
+    data: result,
+  });
+};
+
+const updateEvent = async (req: Request, res: Response) => {
+  const { title, description, category, date, location, total_seats, price } =
+    req.body;
+
+  const result = await eventServices.updateEventIntoDB({
+    decoded: req.user,
+    eventId: req.params.id,
+  });
+  res.status(200).send({
+    success: true,
+    message: "Event updated successfully",
+    data: result,
+  });
+};
 export const eventControllers = {
   createEvent,
   getAllEvents,
+  getSingleEvent,
+  updateEvent,
 };
