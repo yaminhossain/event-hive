@@ -71,6 +71,25 @@ const bookEventIntoDB = async (payload: {
   return result;
 };
 
+const getBookingsFromDB = async (userId: string) => {
+  const rows = await bookingRepository.findBookingsByUserId(userId);
+
+  return rows.map((row) => ({
+    id: row.id,
+    event: {
+      id: row.event_id,
+      title: row.event_title,
+      date: row.event_date,
+      location: row.event_location,
+    },
+    tickets_booked: row.tickets_booked,
+    total_price: row.total_price,
+    status: row.status,
+    created_at: row.created_at,
+  }));
+};
+
 export const bookingServices = {
   bookEventIntoDB,
+  getBookingsFromDB,
 };
